@@ -1,0 +1,562 @@
+<!doctype html><meta charset="utf8" /><style>
+  body {
+    margin: 0;
+    background: transparent;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/addons/": "/node_modules/three/examples/jsm/"
+    }
+  }
+</script>
+<script type="module">
+  import * as T from 'three'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  const W = 1000,
+    H = 1250,
+    r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  r.setSize(W, H)
+  r.toneMapping = T.ACESFilmicToneMapping
+  r.toneMappingExposure = 1.12
+  r.shadowMap.enabled = true
+  r.shadowMap.type = T.PCFSoftShadowMap
+  document.body.append(r.domElement)
+  const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture
+  const load = u =>
+    new Promise(k =>
+      new T.TextureLoader().load(u, t => {
+        t.colorSpace = T.SRGBColorSpace
+        k(t)
+      }),
+    )
+  const std = (c, o = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: 0.6, ...o })
+  const mesh = (g, m, p = [0, 0, 0], s) => {
+    const x = new T.Mesh(g, m)
+    x.position.set(...p)
+    if (s) x.scale.set(...(Array.isArray(s) ? s : [s, s, s]))
+    x.castShadow = x.receiveShadow = true
+    return x
+  }
+  let seed = 7
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  // ---------- escena interior (se pinta en textura y luego se envuelve en cristal)
+  const S = new T.Scene()
+  S.environment = env
+  S.environmentIntensity = 0.16
+  const cam = new T.PerspectiveCamera(37, 1, 0.1, 50)
+  cam.position.set(0.1, 1.6, 8.6)
+  cam.lookAt(0.1, 1.18, 0)
+  const wall = std('#c9a582', { roughness: 0.95 })
+  S.add(mesh(new T.PlaneGeometry(16, 10), wall, [0, 2.4, -2.2]))
+  const floor = mesh(
+    new T.CylinderGeometry(7, 7, 0.2, 64),
+    std('#8a5a35', { roughness: 0.45, clearcoat: 0.3 }),
+    [0, -0.35, 0],
+  )
+  S.add(floor)
+  S.add(mesh(new T.CylinderGeometry(1.9, 1.9, 0.03, 64), std('#9b1a30', { roughness: 1 }), [0.1, -0.23, 0.5]))
+  // ventana con fuegos artificiales
+  const fw = await load('/public/fotos/fuegos.webp')
+  fw.repeat.set(0.75, 0.9)
+  fw.offset.set(0.12, 0.05)
+  S.add(
+    mesh(new T.PlaneGeometry(2.9, 2.1), new T.MeshBasicMaterial({ map: fw, color: '#ffffff' }), [-0.55, 2.0, -2.15]),
+  )
+  for (const [w, h, x, y] of [
+    [3.1, 0.1, -0.55, 3.05],
+    [3.1, 0.12, -0.55, 0.95],
+    [0.1, 2.2, -2.05, 2],
+    [0.1, 2.2, 0.95, 2],
+    [0.07, 2.1, -0.55, 2],
+  ])
+    S.add(mesh(new T.BoxGeometry(w, h, 0.14), std('#fbf6ec'), [x, y, -2.08]))
+  for (const x of [-2.35, 1.22]) {
+    const g = new T.PlaneGeometry(0.75, 2.9, 40, 1),
+      a = g.attributes.position
+    for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(a.getX(i) * 34) * 0.05)
+    g.computeVertexNormals()
+    S.add(mesh(g, std('#8f1027', { side: 2, sheen: 1, sheenColor: new T.Color('#ff6070') }), [x, 1.85, -1.95]))
+  }
+  // árbol
+  const tree = new T.Group()
+  tree.position.set(1.75, -0.25, -0.75)
+  S.add(tree)
+  tree.add(mesh(new T.CylinderGeometry(0.09, 0.12, 0.5), std('#5c3a21'), [0, 0.2, 0]))
+  const needle = new T.InstancedMesh(new T.ConeGeometry(0.045, 0.34, 5), std('#1f5a34', { roughness: 0.8 }), 3600),
+    d = new T.Object3D(),
+    col = new T.Color()
+  needle.castShadow = true
+  for (let i = 0; i < 3600; i++) {
+    const h = rnd(),
+      R = (1 - h) * 0.98 * (0.72 + 0.28 * Math.abs(Math.sin(h * 21))),
+      a = rnd() * 6.283
+    d.position.set(Math.cos(a) * R, 0.42 + h * 2.55, Math.sin(a) * R)
+    d.rotation.set(0, -a, -1.75 - rnd() * 0.5)
+    d.scale.setScalar(0.75 + rnd() * 0.7)
+    d.updateMatrix()
+    needle.setMatrixAt(i, d.matrix)
+    needle.setColorAt(i, col.setHSL(0.38 + rnd() * 0.05, 0.55, 0.17 + rnd() * 0.17))
+  }
+  tree.add(needle)
+  for (let i = 0; i < 120; i++) {
+    const h = i / 120,
+      R = (1 - h) * 1.0 + 0.04,
+      a = i * 0.72
+    tree.add(
+      mesh(new T.SphereGeometry(0.026), new T.MeshBasicMaterial({ color: '#ffe9ac' }), [
+        Math.cos(a) * R,
+        0.45 + h * 2.5,
+        Math.sin(a) * R,
+      ]),
+    )
+  }
+  for (let i = 0; i < 46; i++) {
+    const h = rnd() * 0.88,
+      R = (1 - h) * 1.0 + 0.05,
+      a = rnd() * 6.283
+    tree.add(
+      mesh(
+        new T.SphereGeometry(0.075, 20, 20),
+        std(['#b30f2e', '#d1ad70', '#f4ead8'][i % 3], { metalness: 0.75, roughness: 0.18, envMapIntensity: 3 }),
+        [Math.cos(a) * R, 0.45 + h * 2.5, Math.sin(a) * R],
+      ),
+    )
+  }
+  const st = new T.Shape()
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5 + Math.PI / 2,
+      R = i % 2 ? 0.09 : 0.22
+    st[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R)
+  }
+  tree.add(
+    mesh(
+      new T.ExtrudeGeometry(st, { depth: 0.05, bevelSize: 0.02, bevelThickness: 0.02 }),
+      new T.MeshStandardMaterial({
+        color: '#ffd873',
+        emissive: '#ffb930',
+        emissiveIntensity: 1.3,
+        metalness: 0.6,
+        roughness: 0.3,
+      }),
+      [0, 3.12, 0],
+    ),
+  )
+  // regalos
+  for (const [x, z, s, c, k] of [
+    [1.15, 0.35, 0.42, '#b30f2e', '#e6c98d'],
+    [1.7, 0.5, 0.34, '#f1e6d2', '#b30f2e'],
+    [2.15, 0.2, 0.46, '#1f5a34', '#e6c98d'],
+    [1.42, 0.75, 0.24, '#d1ad70', '#8f1027'],
+  ]) {
+    const g = new T.Group()
+    g.position.set(x, -0.25 + s / 2, z)
+    g.rotation.y = rnd()
+    g.add(
+      mesh(new T.BoxGeometry(s, s, s), std(c, { roughness: 0.4 })),
+      mesh(new T.BoxGeometry(s * 1.02, s * 1.02, s * 0.18), std(k, { metalness: 0.4, roughness: 0.3 })),
+      mesh(new T.BoxGeometry(s * 0.18, s * 1.02, s * 1.02), std(k, { metalness: 0.4, roughness: 0.3 })),
+    )
+    for (const q of [-1, 1]) {
+      const t = mesh(new T.TorusGeometry(s * 0.15, s * 0.04, 8, 20), std(k, { metalness: 0.4, roughness: 0.3 }), [
+        q * s * 0.14,
+        s * 0.58,
+        0,
+      ])
+      t.rotation.z = q * 0.6
+      g.add(t)
+    }
+    S.add(g)
+  }
+  // personas brindando
+  const skin = ['#f0c4a0', '#8d5a3b', '#e2ab82', '#c98d63'],
+    P = [
+      [-1.75, 0.35, '#1d1d24', '#2b1a12', 0, 0.35],
+      [-0.95, -0.15, '#a80f2b', '#5b2c14', 1, 0.12],
+      [-0.1, -0.1, '#1c2b52', '#15100e', 0, -0.1],
+      [0.62, 0.4, '#c69c55', '#c78b3f', 1, -0.4],
+    ]
+  const glassM = () =>
+    std('#ffffff', { transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.1, envMapIntensity: 3 })
+  P.forEach(([x, z, c, hair, fem, ry], i) => {
+    const g = new T.Group()
+    g.position.set(x, -0.25, z)
+    g.rotation.y = ry
+    const cloth = std(c, { roughness: 0.55, sheen: 0.8, sheenColor: new T.Color(c).lerp(new T.Color('#fff'), 0.5) }),
+      sk = std(skin[i], { roughness: 0.55 })
+    if (fem) {
+      g.add(
+        mesh(
+          new T.LatheGeometry(
+            [
+              [0.001, 1.14],
+              [0.13, 1.12],
+              [0.17, 0.98],
+              [0.13, 0.76],
+              [0.2, 0.56],
+              [0.34, 0.22],
+              [0.33, 0.2],
+            ].map(p => new T.Vector2(...p)),
+            40,
+          ),
+          cloth,
+        ),
+      )
+      for (const q of [-0.08, 0.08]) {
+        g.add(mesh(new T.CapsuleGeometry(0.042, 0.24), sk, [q, 0.12, 0]))
+        g.add(mesh(new T.SphereGeometry(0.06), cloth, [q, -0.0, 0.04], [0.8, 0.5, 1.4]))
+      }
+    } else {
+      g.add(mesh(new T.CapsuleGeometry(0.185, 0.36, 8, 24), cloth, [0, 0.88, 0], [1, 1, 0.72]))
+      g.add(mesh(new T.ConeGeometry(0.075, 0.3, 3), std('#fdfaf4'), [0, 0.98, 0.125]).rotateX(Math.PI))
+      g.add(mesh(new T.SphereGeometry(0.028), std('#b30f2e'), [0, 1.1, 0.15], [1.7, 1, 1]))
+      for (const q of [-0.09, 0.09]) {
+        g.add(mesh(new T.CapsuleGeometry(0.075, 0.5), cloth, [q, 0.36, 0]))
+        g.add(mesh(new T.SphereGeometry(0.075), std('#111', { clearcoat: 1 }), [q, 0.03, 0.05], [0.9, 0.6, 1.5]))
+      }
+    }
+    g.add(mesh(new T.CylinderGeometry(0.045, 0.05, 0.12), sk, [0, 1.2, 0]))
+    g.add(mesh(new T.SphereGeometry(0.165, 32, 32), sk, [0, 1.37, 0], [0.94, 1.08, 0.96]))
+    g.add(
+      mesh(
+        new T.SphereGeometry(0.18, 32, 32, 0, 6.3, 0, 1.7),
+        std(hair, { roughness: 0.7 }),
+        [0, 1.4, -0.028],
+        [1, 1.05, 1.02],
+      ),
+    )
+    if (fem) {
+      for (const q of [-1, 1]) {
+        const h = mesh(
+          new T.CapsuleGeometry(0.05, 0.2, 8, 16),
+          std(hair, { roughness: 0.7 }),
+          [q * 0.145, 1.27, -0.03],
+          [1, 1, 1.5],
+        )
+        h.rotation.z = q * 0.12
+        g.add(h)
+      }
+      g.add(mesh(new T.SphereGeometry(0.15, 24, 24), std(hair, { roughness: 0.7 }), [0, 1.3, -0.11], [1, 1.2, 0.5]))
+    }
+    for (const q of [-0.058, 0.058]) {
+      g.add(mesh(new T.SphereGeometry(0.017), std('#1b1210', { roughness: 0.2 }), [q, 1.38, 0.152]))
+      g.add(
+        mesh(
+          new T.SphereGeometry(0.03),
+          std('#e8836f', { transparent: true, opacity: 0.35 }),
+          [q * 1.6, 1.325, 0.135],
+          [1, 0.7, 0.4],
+        ),
+      )
+    }
+    const sm = mesh(new T.TorusGeometry(0.045, 0.0085, 8, 20, Math.PI), std('#8c2a22'), [0, 1.325, 0.152])
+    sm.rotation.z = Math.PI
+    g.add(sm)
+    const hat = mesh(
+      new T.ConeGeometry(0.1, 0.27, 32),
+      std(['#d1ad70', '#1f5a34', '#b30f2e', '#8f1027'][i], { metalness: 0.5, roughness: 0.3, envMapIntensity: 2 }),
+      [0.03, 1.66, 0],
+    )
+    hat.rotation.z = -0.12
+    g.add(hat, mesh(new T.IcosahedronGeometry(0.04, 1), std('#fff6df'), [0.05, 1.8, 0]))
+    const side = i < 2 ? 1 : -1
+    const arm = (a, b) => {
+      const A = new T.Vector3(...a),
+        B = new T.Vector3(...b),
+        m = mesh(
+          new T.CapsuleGeometry(0.05, A.distanceTo(B)),
+          fem ? sk : cloth,
+          A.clone().add(B).multiplyScalar(0.5).toArray(),
+        )
+      m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize())
+      return m
+    }
+    g.add(
+      arm([0.17 * side, 1.06, 0], [0.31 * side, 0.98, 0.2]),
+      arm([0.31 * side, 0.98, 0.2], [0.34 * side, 1.24, 0.32]),
+      mesh(new T.SphereGeometry(0.055), sk, [0.345 * side, 1.28, 0.33]),
+    )
+    g.add(
+      arm([-0.17 * side, 1.06, 0], [-0.25 * side, 0.82, 0.06]),
+      arm([-0.25 * side, 0.82, 0.06], [-0.19 * side, 0.62, 0.14]),
+      mesh(new T.SphereGeometry(0.052), sk, [-0.18 * side, 0.58, 0.15]),
+    )
+    const f = new T.Group()
+    f.position.set(0.35 * side, 1.3, 0.35)
+    f.rotation.z = -0.15 * side
+    f.add(
+      mesh(new T.CylinderGeometry(0.046, 0.026, 0.2, 24, 1, true), glassM(), [0, 0.17, 0]),
+      mesh(
+        new T.CylinderGeometry(0.042, 0.024, 0.15, 24),
+        std('#ffd36b', { emissive: '#d08a10', emissiveIntensity: 0.4, roughness: 0.1 }),
+        [0, 0.15, 0],
+      ),
+      mesh(new T.CylinderGeometry(0.007, 0.007, 0.1), glassM(), [0, 0.03, 0]),
+    )
+    g.add(f)
+    S.add(g)
+  })
+  // mesa
+  S.add(
+    mesh(new T.CylinderGeometry(0.62, 0.62, 0.05, 48), std('#fbf4e6'), [-0.25, 0.32, 1.25]),
+    mesh(new T.CylinderGeometry(0.62, 0.72, 0.42, 48, 1, true), std('#fbf4e6', { side: 2 }), [-0.25, 0.1, 1.25]),
+  )
+  const bot = mesh(
+    new T.LatheGeometry(
+      [
+        [0.001, 0],
+        [0.075, 0],
+        [0.08, 0.05],
+        [0.08, 0.24],
+        [0.03, 0.38],
+        [0.028, 0.5],
+        [0.036, 0.5],
+        [0.036, 0.55],
+        [0.001, 0.55],
+      ].map(p => new T.Vector2(...p)),
+      32,
+    ),
+    std('#12351f', { roughness: 0.12, clearcoat: 1, envMapIntensity: 2.5 }),
+    [-0.42, 0.345, 1.2],
+  )
+  S.add(
+    bot,
+    mesh(
+      new T.CylinderGeometry(0.037, 0.034, 0.17),
+      std('#e2bd72', { metalness: 0.9, roughness: 0.25, envMapIntensity: 3 }),
+      [-0.42, 0.84, 1.2],
+    ),
+  )
+  S.add(
+    mesh(
+      new T.CylinderGeometry(0.17, 0.1, 0.06, 32),
+      std('#e2bd72', { metalness: 0.9, roughness: 0.25, envMapIntensity: 3 }),
+      [-0.05, 0.38, 1.35],
+    ),
+  )
+  for (let i = 0; i < 22; i++)
+    S.add(
+      mesh(new T.SphereGeometry(0.036, 16, 16), std('#9cc45a', { roughness: 0.2, clearcoat: 0.8 }), [
+        -0.05 + (rnd() - 0.5) * 0.2,
+        0.43 + rnd() * 0.1,
+        1.35 + (rnd() - 0.5) * 0.2,
+      ]),
+    )
+  for (const x of [-0.72, 0.22]) {
+    S.add(
+      mesh(
+        new T.CylinderGeometry(0.028, 0.028, 0.26),
+        std('#f7efdf', { emissive: '#ffcf8a', emissiveIntensity: 0.25 }),
+        [x, 0.47, 1.18],
+      ),
+      mesh(
+        new T.SphereGeometry(0.024),
+        new T.MeshBasicMaterial({ color: '#ffe08a' }),
+        [x, 0.635, 1.18],
+        [0.8, 1.7, 0.8],
+      ),
+    )
+  }
+  // guirnalda de bombillas y confeti
+  for (let k = 0; k < 3; k++)
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14,
+        x = -2.6 + k * 1.75 + t * 1.75,
+        y = 3.3 - Math.sin(t * Math.PI) * 0.32
+      S.add(
+        mesh(new T.SphereGeometry(0.05, 12, 12), new T.MeshBasicMaterial({ color: ['#ffe3a0', '#ffd06a'][i % 2] }), [
+          x,
+          y,
+          -1.7,
+        ]),
+      )
+    }
+  for (let i = 0; i < 130; i++) {
+    const c = mesh(
+      new T.PlaneGeometry(0.05, 0.03),
+      std(['#e2bd72', '#b30f2e', '#fff', '#e2bd72'][i % 4], { side: 2, metalness: 0.5, roughness: 0.3 }),
+      [(rnd() - 0.5) * 4.6, 0.5 + rnd() * 2.8, (rnd() - 0.3) * 2],
+    )
+    c.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6)
+    c.castShadow = false
+    S.add(c)
+  }
+  const key = new T.DirectionalLight('#ffd9a8', 1.35)
+  key.position.set(-2.5, 5, 5)
+  key.castShadow = true
+  key.shadow.mapSize.set(2048, 2048)
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -3 })
+  key.shadow.radius = 6
+  key.shadow.bias = -0.0008
+  S.add(key, new T.HemisphereLight('#ffdcb5', '#5a2c1a', 0.5))
+  const p1 = new T.PointLight('#ffb655', 11, 6)
+  p1.position.set(1.3, 1.5, 0.9)
+  const p2 = new T.PointLight('#ffb35a', 4, 3.5)
+  p2.position.set(-0.25, 1.1, 1.9)
+  S.add(p1, p2)
+  const rt = new T.WebGLRenderTarget(1400, 1400, { samples: 4, type: T.HalfFloatType })
+  r.setRenderTarget(rt)
+  r.render(S, cam)
+  r.setRenderTarget(null)
+  // ---------- bola
+  const B = new T.Scene()
+  B.environment = env
+  const bc = new T.PerspectiveCamera(24, W / H, 0.1, 60)
+  bc.position.set(0, 0.3, 14.6)
+  bc.lookAt(0, 0.3, 0)
+  const ball = mesh(
+    new T.SphereGeometry(1.95, 128, 128),
+    new T.ShaderMaterial({
+      transparent: true,
+      uniforms: { t: { value: rt.texture } },
+      vertexShader: `varying vec3 n,v;void main(){vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}`,
+      fragmentShader: `uniform sampler2D t;varying vec3 n,v;float g(vec2 p,vec2 c,vec2 s){vec2 d=(p-c)/s;return exp(-dot(d,d));}
+void main(){vec2 p=n.xy;float R=length(p),z=sqrt(max(0.,1.-R*R));vec2 u=p*(.80+.20*R*R)*.5+.5;vec3 c;c.r=texture2D(t,.5+(u-.5)*1.006).r;c.g=texture2D(t,u).g;c.b=texture2D(t,.5+(u-.5)*.994).b;
+c=c*1.22;float f=pow(1.-z,3.);c=mix(c,vec3(.93,.95,1.)*(.75+.35*p.y),f*.72);c*=1.-.35*smoothstep(.78,.97,R)*(1.-f);
+c+=vec3(1.,.97,.9)*(g(p,vec2(-.55,.6),vec2(.1,.2))*.55+g(p,vec2(-.7,.33),vec2(.045,.12))*.4);float arc=smoothstep(.025,.0,abs(R-.9))*smoothstep(.2,.9,dot(normalize(p),normalize(vec2(-.75,.6))));c+=arc*.5;float arc2=smoothstep(.03,.0,abs(R-.91))*smoothstep(.5,1.,dot(normalize(p),normalize(vec2(.7,-.7))));c+=arc2*vec3(1.,.8,.55)*.45;
+float s=smoothstep(-.70,-.80,p.y+.05*sin(p.x*7.)+.03*sin(p.x*17.));c=mix(c,vec3(.95,.96,1.)*(.82+.25*z),s*.93);
+float a=smoothstep(1.,.985,R);gl_FragColor=vec4(c,a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`,
+    }),
+    [0, -0.6, 0],
+  )
+  B.add(ball)
+  const gold = std('#d9b066', { metalness: 1, roughness: 0.22, envMapIntensity: 1.7 })
+  B.add(mesh(new T.CylinderGeometry(0.44, 0.5, 0.42, 64), gold, [0, 1.42, 0]))
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * 6.283
+    B.add(mesh(new T.CapsuleGeometry(0.026, 0.3, 4, 8), gold, [Math.cos(a) * 0.475, 1.42, Math.sin(a) * 0.475]))
+  }
+  for (const [y, R] of [
+    [1.22, 0.505],
+    [1.62, 0.445],
+  ]) {
+    const t = mesh(new T.TorusGeometry(R, 0.035, 16, 80), gold, [0, y, 0])
+    t.rotation.x = Math.PI / 2
+    B.add(t)
+  }
+  B.add(mesh(new T.TorusGeometry(0.17, 0.035, 16, 48), gold, [0, 1.78, 0]))
+  // lazo de terciopelo
+  const vel = new T.MeshPhysicalMaterial({
+    color: '#8a0319',
+    roughness: 0.5,
+    sheen: 0.12,
+    sheenRoughness: 0.5,
+    sheenColor: new T.Color('#c8203c'),
+    side: 2,
+    envMapIntensity: 0.5,
+  })
+  const ribbon = (pts, w, tw = () => 0) => {
+    const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))),
+      N = 140,
+      M = 10,
+      pos = [],
+      idx = []
+    for (let i = 0; i <= N; i++) {
+      const t = i / N,
+        p = c.getPoint(t),
+        tan = c.getTangent(t),
+        q = tw(t),
+        up = new T.Vector3(0, Math.cos(q) * 0.25, Math.cos(q)).normalize()
+      const s = new T.Vector3()
+        .crossVectors(tan, new T.Vector3(0, 0, 1))
+        .normalize()
+        .multiplyScalar(Math.sin(q))
+        .add(up.multiplyScalar(Math.cos(q)))
+      const ww = typeof w === 'function' ? w(t) : w
+      for (let j = 0; j <= M; j++) {
+        const k = (j / M) * 2 - 1
+        const nrm = new T.Vector3().crossVectors(tan, s).normalize()
+        const o = p
+          .clone()
+          .addScaledVector(s, k * ww)
+          .addScaledVector(nrm, -k * k * 0.05)
+        pos.push(o.x, o.y, o.z)
+      }
+    }
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < M; j++) {
+        const a = i * (M + 1) + j,
+          b = a + M + 1
+        idx.push(a, b, a + 1, b, b + 1, a + 1)
+      }
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    return mesh(g, vel)
+  }
+  const Y = 2.12
+  for (const s of [-1, 1]) {
+    B.add(
+      ribbon(
+        [
+          [0, Y, 0.12],
+          [s * 0.45, Y + 0.36, 0.22],
+          [s * 1.05, Y + 0.5, 0.2],
+          [s * 1.36, Y + 0.16, 0.12],
+          [s * 1.02, Y - 0.2, 0.1],
+          [s * 0.45, Y - 0.1, 0.14],
+          [0, Y, 0.16],
+        ],
+        t => 0.1 + 0.27 * Math.sin(Math.PI * t),
+        t => 0.55 + 0.35 * Math.sin(t * 6.28),
+      ),
+    )
+    B.add(
+      ribbon(
+        [
+          [0, Y, 0.05],
+          [s * 0.35, Y + 0.42, -0.1],
+          [s * 0.78, Y + 0.66, -0.15],
+          [s * 0.98, Y + 0.42, -0.12],
+          [s * 0.6, Y + 0.12, -0.05],
+          [0, Y, 0.0],
+        ],
+        t => 0.08 + 0.22 * Math.sin(Math.PI * t),
+        () => 0.6,
+      ),
+    )
+    B.add(
+      ribbon(
+        [
+          [0, Y, 0.18],
+          [s * 0.35, Y - 0.35, 0.42],
+          [s * 0.72, Y - 0.62, 0.55],
+          [s * 0.95, Y - 1.0, 0.6],
+          [s * 1.35, Y - 1.25, 0.45],
+        ],
+        t => 0.08 + 0.17 * Math.min(1, t * 2.2),
+        t => 1.25 + 0.35 * Math.sin(t * 5),
+      ),
+    )
+  }
+  B.add(mesh(new T.SphereGeometry(0.2, 48, 48), vel, [0, Y, 0.24], [1, 1.12, 0.75]))
+  B.add(
+    ribbon(
+      [
+        [0, Y + 0.05, -0.05],
+        [0, Y + 0.9, -0.05],
+        [0, Y + 3, -0.05],
+      ],
+      0.21,
+      () => 1.57,
+    ),
+  )
+  const k2 = new T.DirectionalLight('#fff3df', 1.35)
+  k2.position.set(-4, 6, 7)
+  const k3 = new T.DirectionalLight('#ffd6c0', 0.6)
+  k3.position.set(5, 1, 4)
+  B.add(k2, k3)
+  r.setClearColor(0, 0)
+  r.toneMappingExposure = 0.98
+  r.render(B, bc)
+  document.title = 'listo'
+</script>

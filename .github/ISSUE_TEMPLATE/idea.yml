@@ -1,0 +1,14 @@
+name: Una idea · Feature request
+description: Algo que haría mejor la fiesta · Something that would make the party better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué situación quieres resolver · What situation do you want to solve
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo te lo imaginas · How you picture it

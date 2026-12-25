@@ -1,0 +1,240 @@
+@import 'tailwindcss';
+@theme {
+  --color-marfil: #fff8ec;
+  --color-arena: #f7ecd9;
+  --color-borde: #ebdfca;
+  --color-tinta: #10152d;
+  --color-gris: #5c6078;
+  --color-granate: #b5283d;
+  --color-vino: #8c1b2e;
+  --color-oro: #d9b66f;
+  --color-pino: #087c59;
+  --color-noche: #10152d;
+  --color-abismo: #080d1c;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-gala: var(--font-bodoni), Didot, 'Bodoni MT', Georgia, serif;
+  --shadow-suave: 0 1px 2px rgb(16 21 45 / 0.05), 0 8px 24px -6px rgb(16 21 45 / 0.11);
+  --shadow-boton: 0 6px 16px -4px rgb(140 27 46 / 0.42);
+  --radius-tarjeta: 22px;
+}
+@layer base {
+  html {
+    background: var(--color-marfil);
+    color: var(--color-tinta);
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding: 90px 0 180px;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss03';
+    overflow-x: clip;
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-granate);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  ::selection {
+    background: #f3d2d8;
+  }
+}
+@utility tarjeta {
+  background: #fff;
+  border-radius: var(--radius-tarjeta);
+  box-shadow: var(--shadow-suave);
+}
+@utility campo {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-borde);
+  background: #fff;
+  padding: 11px 15px;
+  outline: none;
+  transition: border-color 0.15s;
+  &:focus {
+    border-color: var(--color-granate);
+  }
+}
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility pulsar {
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1.2),
+    opacity 0.15s;
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+.entrar {
+  animation: entrar 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pagina {
+  animation: aparecer 0.28s ease-out backwards;
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.hoja {
+  animation: hoja 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes hoja {
+  from {
+    transform: translateY(60%);
+    opacity: 0.4;
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+.velo {
+  animation: aparecer 0.2s both;
+}
+.balancea {
+  transform-origin: 50% -12%;
+  animation: balanceo 6s ease-in-out infinite;
+}
+@keyframes balanceo {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
+.hecho {
+  animation: hecho 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes hecho {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+.bombilla {
+  animation: brillo 2.8s ease-in-out infinite;
+}
+@keyframes brillo {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 5px #ffc85a) brightness(1.08);
+  }
+  50% {
+    filter: drop-shadow(0 0 1px #ffc85a) brightness(0.88);
+  }
+}
+.copo {
+  position: absolute;
+  top: -24px;
+  color: #fff;
+  animation: nieve linear infinite;
+  will-change: transform;
+}
+@keyframes nieve {
+  to {
+    transform: translate3d(var(--dx), 108vh, 0) rotate(320deg);
+  }
+}
+.guirnalda {
+  animation: luces 3s ease-in-out infinite;
+  background: url(/guirnalda.webp) repeat-x center top / auto 100%;
+}
+.confeti {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: nieve linear forwards;
+}
+.latido {
+  animation: latido 1s ease-in-out infinite;
+}
+@keyframes latido {
+  50% {
+    transform: scale(1.03);
+  }
+}
+.punto-vivo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: inherit;
+  animation: onda 2s ease-out infinite;
+}
+@keyframes onda {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes luces {
+  50% {
+    filter: brightness(1.13) saturate(1.08);
+  }
+}
+[data-calma] .copo,
+[data-calma] .guirnalda,
+[data-calma] .bombilla,
+[data-calma] .balancea {
+  animation: none;
+}
+[data-calma] .copo {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .copo,
+  .confeti {
+    display: none;
+  }
+}
+@media print {
+  .no-imprimir {
+    display: none !important;
+  }
+}

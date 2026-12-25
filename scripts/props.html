@@ -1,0 +1,375 @@
+<!doctype html><meta charset="utf8" /><style>
+  body {
+    margin: 0;
+    background: transparent;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/addons/": "/node_modules/three/examples/jsm/"
+    }
+  }
+</script>
+<script type="module">
+  import * as T from 'three'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  const q = new URLSearchParams(location.search).get('q'),
+    r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  r.setSize(800, 800)
+  r.toneMapping = T.ACESFilmicToneMapping
+  r.toneMappingExposure = 1.05
+  r.shadowMap.enabled = true
+  document.body.append(r.domElement)
+  const S = new T.Scene(),
+    cam = new T.PerspectiveCamera(26, 1, 0.1, 40)
+  cam.position.set(0, 0.25, 9.4)
+  cam.lookAt(0, 0, 0)
+  S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture
+  S.environmentIntensity = 0.55
+  const k = new T.DirectionalLight('#fff0dc', 2.6)
+  k.position.set(-3, 5, 6)
+  k.castShadow = true
+  k.shadow.mapSize.set(2048, 2048)
+  k.shadow.bias = -0.002
+  S.add(k)
+  const M = (c, o = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: 0.6, ...o }),
+    V = (...a) => new T.Vector3(...a)
+  const add = (g, m, p = [0, 0, 0], s = [1, 1, 1], parent = S) => {
+    const x = new T.Mesh(g, m)
+    x.position.set(...p)
+    x.scale.set(...s)
+    x.castShadow = x.receiveShadow = true
+    parent.add(x)
+    return x
+  }
+  let seed = 7
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  // Pelo corto: miles de fibras finas orientadas hacia fuera
+  const fur = (points, len, parent = S, col = [0.1, 0.12, 0.9]) => {
+    const n = new T.InstancedMesh(new T.ConeGeometry(0.016, 1, 4), M('#fff', { roughness: 1 }), points.length),
+      d = new T.Object3D(),
+      c = new T.Color()
+    n.castShadow = n.receiveShadow = true
+    points.forEach(([p, o], i) => {
+      const v = o
+          .clone()
+          .add(V(rnd() - 0.5, rnd() - 0.7, rnd() - 0.5).multiplyScalar(0.9))
+          .normalize(),
+        l = len * (0.6 + rnd() * 0.7)
+      d.position.copy(p).addScaledVector(v, l * 0.4)
+      d.quaternion.setFromUnitVectors(V(0, 1, 0), v)
+      d.scale.set(1, l, 1)
+      d.updateMatrix()
+      n.setMatrixAt(i, d.matrix)
+      n.setColorAt(i, c.setHSL(col[0], col[1], col[2] - rnd() * 0.12))
+    })
+    parent.add(n)
+  }
+  const ballFur = (c, R, n, len, parent = S) => {
+    add(new T.SphereGeometry(R, 32, 32), M('#eee9e0'), c.toArray(), [1, 1, 1], parent)
+    const a = []
+    for (let i = 0; i < n; i++) {
+      const v = V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize()
+      a.push([c.clone().addScaledVector(v, R), v])
+    }
+    fur(a, len, parent)
+  }
+  const band = (rx, rz, y, tube, n, parent = S) => {
+    const g = add(new T.TorusGeometry(1, tube, 24, 90), M('#eee9e0'), [0, y, 0], [rx, rz, 1], parent)
+    g.rotation.x = Math.PI / 2
+    const a = []
+    for (let i = 0; i < n; i++) {
+      const t = rnd() * 6.283,
+        u = rnd() * 6.283,
+        o = V(Math.cos(t) * Math.cos(u), Math.sin(u), Math.sin(t) * Math.cos(u))
+      a.push([
+        V(
+          Math.cos(t) * (rx + tube * Math.cos(u) * rx),
+          y + Math.sin(u) * tube,
+          Math.sin(t) * (rz + tube * Math.cos(u) * rz),
+        ),
+        o,
+      ])
+    }
+    fur(a, 0.13, parent)
+  }
+  // Cono blando que se dobla siguiendo una curva
+  const cone = (pts, r0, mat, zs = 0.8) => {
+    const c = new T.CatmullRomCurve3(pts.map(p => V(...p))),
+      N = 70,
+      K = 60,
+      pos = [],
+      idx = []
+    for (let i = 0; i <= N; i++) {
+      const t = i / N,
+        p = c.getPoint(t),
+        tg = c.getTangent(t),
+        nx = V(tg.y, -tg.x, 0).normalize(),
+        R = r0 * Math.pow(1 - t, 0.82) + 0.05
+      for (let j = 0; j <= K; j++) {
+        const a = (j / K) * 6.2832,
+          w =
+            1 +
+            0.045 * Math.sin(a * 3 + t * 9) * Math.sin(t * 3.1) +
+            0.05 * Math.sin(t * 34 + Math.cos(a) * 2) * t * (1 - t) * 3
+        pos.push(p.x + nx.x * Math.cos(a) * R * w, p.y + nx.y * Math.cos(a) * R * w, p.z + Math.sin(a) * R * w * zs)
+      }
+    }
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < K; j++) {
+        const a = i * (K + 1) + j,
+          b = a + K + 1
+        idx.push(a, a + 1, b, b, a + 1, b + 1)
+      }
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    mat.side = 2
+    return add(g, mat)
+  }
+  if (q === 'gorro') {
+    cone(
+      [
+        [0, -0.95, 0],
+        [0, 0.1, 0],
+        [0.35, 0.95, 0],
+        [1.05, 0.95, 0.1],
+        [1.45, 0.15, 0.2],
+      ],
+      1.35,
+      M('#8c0319', {
+        roughness: 0.95,
+        sheen: 0.35,
+        sheenColor: new T.Color('#ff5065'),
+        sheenRoughness: 0.5,
+        envMapIntensity: 0.55,
+      }),
+    )
+    band(1.4, 1.15, -1.02, 0.26, 9000)
+    ballFur(V(1.5, -0.12, 0.3), 0.32, 3000, 0.13)
+  }
+  if (q === 'elfo') {
+    cone(
+      [
+        [0, -0.95, 0],
+        [0, 0.2, 0],
+        [-0.25, 1.1, 0],
+        [-0.95, 1.35, 0.1],
+        [-1.5, 0.85, 0.2],
+      ],
+      1.3,
+      M('#063d22', {
+        roughness: 0.95,
+        sheen: 0.35,
+        sheenColor: new T.Color('#4fb57f'),
+        sheenRoughness: 0.5,
+        envMapIntensity: 0.55,
+      }),
+    )
+    const z = M('#8c0319', { roughness: 0.9, envMapIntensity: 0.55 })
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * 6.2832 + 0.22,
+        m = add(new T.ConeGeometry(0.46, 0.62, 3), z, [Math.cos(a) * 1.36, -1.22, Math.sin(a) * 1.08], [1, 1, 0.3])
+      m.rotation.set(Math.PI, -a + Math.PI / 2, 0, 'YXZ')
+    }
+    const b = add(new T.TorusGeometry(1, 0.14, 20, 80), z, [0, -0.92, 0], [1.36, 1.1, 1])
+    b.rotation.x = Math.PI / 2
+    add(new T.SphereGeometry(0.2, 32, 32), M('#e2b34a', { metalness: 1, roughness: 0.2 }), [-1.55, 0.66, 0.25])
+  }
+  if (q === 'astas') {
+    const w = M('#6f4a2b', { roughness: 0.75 })
+    for (const s of [-1, 1]) {
+      const t = (a, R) => {
+        const c = new T.CatmullRomCurve3(a.map(p => V(p[0] * s, p[1], p[2] ?? 0)))
+        add(new T.TubeGeometry(c, 40, R, 14), w)
+        const e = c.getPoint(1)
+        add(new T.SphereGeometry(R, 16, 16), w, e.toArray())
+      }
+      t(
+        [
+          [0.55, -1],
+          [0.8, -0.2, 0.1],
+          [1.15, 0.5, 0.1],
+          [1.1, 1.35],
+        ],
+        0.13,
+      )
+      t(
+        [
+          [0.82, -0.15, 0.1],
+          [1.3, 0, 0.2],
+          [1.62, 0.42, 0.2],
+        ],
+        0.105,
+      )
+      t(
+        [
+          [1.05, 0.35, 0.1],
+          [0.75, 0.7, 0.2],
+          [0.7, 1.12, 0.2],
+        ],
+        0.1,
+      )
+      t(
+        [
+          [1.16, 0.75, 0.1],
+          [1.5, 0.95, 0.1],
+          [1.68, 1.32],
+        ],
+        0.09,
+      )
+      const e = add(
+        new T.SphereGeometry(0.4, 32, 32),
+        M('#8a5a34', { roughness: 0.9 }),
+        [1.42 * s, -0.95, 0],
+        [1.15, 0.55, 0.35],
+      )
+      e.rotation.z = -0.35 * s
+      const i = add(
+        new T.SphereGeometry(0.3, 32, 32),
+        M('#efb7a6', { roughness: 0.9 }),
+        [1.44 * s, -0.95, 0.12],
+        [1.05, 0.45, 0.2],
+      )
+      i.rotation.z = -0.35 * s
+    }
+    const h = new T.CatmullRomCurve3(
+      [
+        [-1.35, -1.45],
+        [-0.9, -1.05],
+        [0, -0.88],
+        [0.9, -1.05],
+        [1.35, -1.45],
+      ].map(p => V(...p, 0.05)),
+    )
+    add(new T.TubeGeometry(h, 60, 0.12, 14), M('#a80c26', { roughness: 0.7 }))
+    for (let i = 0; i < 5; i++) {
+      const p = h.getPoint(0.24 + i * 0.13)
+      add(
+        new T.SphereGeometry(0.13, 24, 24),
+        M(['#e2b34a', '#0e5a35', '#e2b34a', '#0e5a35', '#e2b34a'][i], {
+          metalness: i % 2 ? 0 : 1,
+          roughness: 0.22,
+          clearcoat: 1,
+        }),
+        [p.x, p.y, 0.2],
+      )
+    }
+  }
+  if (q === 'nariz') {
+    add(new T.SphereGeometry(1.35, 64, 64), M('#c40d24', { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }))
+  }
+  if (q === 'gafas') {
+    const g = M('#d9a63c', { metalness: 1, roughness: 0.22 }),
+      seg = {
+        2: [
+          [-0.5, 0.62],
+          [-0.2, 0.95],
+          [0.3, 0.88],
+          [0.42, 0.42],
+          [0.05, -0.1],
+          [-0.5, -0.85],
+          [-0.45, -0.85],
+          [0.55, -0.85],
+        ],
+        7: [
+          [-0.5, 0.88],
+          [0.42, 0.88],
+          [0.5, 0.8],
+          [0.2, 0.1],
+          [-0.1, -0.85],
+        ],
+        0: [
+          [0, 0.92],
+          [-0.45, 0.5],
+          [-0.45, -0.5],
+          [0, -0.92],
+          [0.45, -0.5],
+          [0.45, 0.5],
+        ],
+      }
+    const num = (n, x) => {
+      const c = new T.CatmullRomCurve3(
+        seg[n].map(p => V(x + p[0] * 0.46, 1.02 + p[1] * 0.46 + 0.1 * (1 - Math.abs(x) / 1.5), 0)),
+        n === 0,
+        'centripetal',
+      )
+      add(new T.TubeGeometry(c, 120, 0.085, 16, n === 0), g)
+      if (n)
+        for (const t of [0, 1]) {
+          const e = c.getPoint(t)
+          add(new T.SphereGeometry(0.085, 16, 16), g, e.toArray())
+        }
+    }
+    ;[2, 0, 2, 7].forEach((n, i) => num(n, -1.02 + i * 0.68))
+    for (const s of [-1, 1]) {
+      add(new T.TorusGeometry(0.72, 0.1, 20, 90), g, [0.92 * s, -0.28, 0])
+      add(
+        new T.CylinderGeometry(0.7, 0.7, 0.04, 60),
+        M('#7a0a1e', { transparent: true, opacity: 0.42, roughness: 0.05, clearcoat: 1 }),
+        [0.92 * s, -0.28, 0],
+      ).rotation.x = Math.PI / 2
+      const arm = add(new T.CylinderGeometry(0.07, 0.05, 0.5, 12), g, [1.78 * s, -0.12, -0.2])
+      arm.rotation.set(1.2, 0, 0.5 * s)
+    }
+    const br = new T.CatmullRomCurve3(
+      [
+        [-0.24, -0.2],
+        [0, -0.05],
+        [0.24, -0.2],
+      ].map(p => V(...p, 0)),
+    )
+    add(new T.TubeGeometry(br, 30, 0.09, 14), g)
+    const top = new T.CatmullRomCurve3(
+      [
+        [-1.35, 0.42],
+        [0, 0.56],
+        [1.35, 0.42],
+      ].map(p => V(...p, 0)),
+    )
+    add(new T.TubeGeometry(top, 50, 0.075, 14), g)
+    for (const s of [-1, 1])
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * 6.283
+        add(new T.OctahedronGeometry(0.045), M('#fff4d0', { roughness: 0.05, emissive: '#5a4310' }), [
+          0.92 * s + Math.cos(a) * 0.72,
+          -0.28 + Math.sin(a) * 0.72,
+          0.1,
+        ])
+      }
+  }
+  if (q === 'barba') {
+    const a = []
+    for (let i = 0; i < 16000; i++) {
+      const x = (rnd() - 0.5) * 2.7,
+        m = Math.abs(x) / 1.35,
+        top = 0.75 - 0.25 * (1 - m * m) + m * 0.55,
+        bot = -1.55 + m * m * 1.7,
+        y = top + (bot - top) * rnd()
+      if (y > 0.12 && y < 0.34 && Math.abs(x) < 0.42) continue
+      if (bot > top) continue
+      a.push([V(x, y, 0.55 * (1 - m * m) + rnd() * 0.25), V(x * 0.5, -1.3, 0.5).normalize()])
+    }
+    fur(a, 0.5)
+    const b = []
+    for (const s of [-1, 1])
+      for (let i = 0; i < 2600; i++) {
+        const t = rnd(),
+          R = 0.2 * (1 - t * 0.75)
+        b.push([
+          V(s * (0.08 + t * 0.95), 0.62 - t * 0.28 + (rnd() - 0.5) * R * 2, 0.85 - t * 0.3 + rnd() * R),
+          V(s * 1.4, -0.55, 0.35).normalize(),
+        ])
+      }
+    fur(b, 0.38, S, [0.1, 0.1, 0.97])
+  }
+  r.setClearColor(0, 0)
+  r.render(S, cam)
+  document.title = 'listo'
+</script>

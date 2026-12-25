@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+out-test
+public
+package-lock.json
+supabase/config.jsonc
+AGENTS.md
+*.md

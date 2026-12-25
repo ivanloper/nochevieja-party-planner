@@ -1,0 +1,55 @@
+# Dependencias y compilación
+node_modules
+.next
+out
+out-test
+*.tsbuildinfo
+next-env.d.ts
+
+# Se generan al instalar (npm install): iconos 3D y lector de tickets
+public/icons
+public/ocr
+
+# Configuración y credenciales: nunca se suben
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*service-account*.json
+*service_account*.json
+*credentials*.json
+
+# Datos: bases, copias y exportaciones
+*.sql.gz
+*.dump
+*.backup
+*.bak
+*.wpress
+*.sqlite
+*.db
+backups
+supabase/.temp
+supabase/.branches
+supabase/seed.sql
+nochevieja-*-copia.json
+
+# Pruebas, registros y sistema
+test-results
+playwright-report
+coverage
+*.log
+.DS_Store
+Thumbs.db
+.idea
+.vscode
+.vercel
+.netlify
+.playwright-mcp
+
+# Generado por deploy/headers.mjs
+deploy/headers.conf

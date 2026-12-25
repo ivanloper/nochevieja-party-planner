@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Seguridad · Security
+    url: https://github.com/ivanloper/nochevieja-party-planner/security/advisories/new
+    about: Avisa en privado de un problema de seguridad · Report a security problem privately

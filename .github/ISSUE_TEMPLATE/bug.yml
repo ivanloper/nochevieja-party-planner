@@ -1,0 +1,33 @@
+name: Algo no funciona · Bug report
+description: Cuenta qué falla para poder reproducirlo · Tell us what's wrong so we can reproduce it
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No incluyas claves, códigos de invitación ni datos reales de nadie. Para problemas de seguridad, usa *Security → Report a vulnerability*.
+        *Don't include keys, invitation codes or anyone's real data. For security problems, use Security → Report a vulnerability.*
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa y qué esperabas · What happens and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo · Steps to reproduce
+      placeholder: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Dispositivo y navegador · Device and browser
+      placeholder: Android 16, Chrome, instalada como app
+  - type: textarea
+    id: extra
+    attributes:
+      label: Capturas o mensajes de la consola · Screenshots or console messages

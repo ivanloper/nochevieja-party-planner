@@ -229,6 +229,7 @@ function Scan() {
       )}
       {url && (work || lines) && (
         <img
+          data-ocupado
           src={url}
           alt="Foto del ticket"
           className="mx-auto mt-5 max-h-60 rounded-[20px] object-contain shadow-suave"
@@ -246,7 +247,7 @@ function Scan() {
         </div>
       )}
       {lines && (
-        <div className="mt-5 px-5 lg:px-0">
+        <div data-ocupado className="mt-5 px-5 lg:px-0">
           {left > 0 && (
             <p className="mb-3 text-center text-sm font-semibold text-gris">Después de este quedan {left}</p>
           )}

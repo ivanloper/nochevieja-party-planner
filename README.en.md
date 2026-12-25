@@ -38,12 +38,24 @@ You make it yours with a fork: your data lives in your own database and there is
 
 ## What it does
 
-| | |
-|---|---|
-| <img src="docs/assets/icon-clock.webp" width="72" alt=""> | **3D countdown.** A clock showing your party's local time, snow, and fireworks at twelve. Plus a button to rehearse midnight. |
-| <img src="docs/assets/icon-bauble.webp" width="72" alt=""> | **Shared shopping.** Eight starter lists, a group catalogue with "I want it" or "Pass", totals broken down per person, and claims: once someone is buying it, nobody buys it twice. |
-| <img src="docs/assets/icon-star.webp" width="72" alt=""> | **A place for each person.** What they want, what they're bringing and what they still have to do. Everyone edits their own entries, and the database enforces it. |
-| <img src="docs/assets/icon-fir.webp" width="72" alt=""> | **The whole night.** Recipes and a menu based on what you've bought, outfit ideas, music, dice games, photos with hats and antlers, polls and a schedule. |
+<table>
+<tr>
+<td width="96"><img src="docs/assets/icon-clock.webp" width="72" alt=""></td>
+<td><b>3D countdown.</b> A clock showing your party's local time, snow, and fireworks at twelve. Plus a button to rehearse midnight.</td>
+</tr>
+<tr>
+<td width="96"><img src="docs/assets/icon-bauble.webp" width="72" alt=""></td>
+<td><b>Shared shopping.</b> Eight starter lists, a group catalogue with "I want it" or "Pass", totals broken down per person, and claims: once someone is buying it, nobody buys it twice.</td>
+</tr>
+<tr>
+<td width="96"><img src="docs/assets/icon-star.webp" width="72" alt=""></td>
+<td><b>A place for each person.</b> What they want, what they're bringing and what they still have to do. Everyone edits their own entries, and the database enforces it.</td>
+</tr>
+<tr>
+<td width="96"><img src="docs/assets/icon-fir.webp" width="72" alt=""></td>
+<td><b>The whole night.</b> Recipes and a menu based on what you've bought, outfit ideas, music, dice games, photos with hats and antlers, polls and a schedule.</td>
+</tr>
+</table>
 
 Also:
 

@@ -36,12 +36,24 @@ La haces tuya con un *fork*: tus datos viven en tu propia base de datos y no hay
 
 ## Qué hace
 
-| | |
-|---|---|
-| <img src="docs/assets/icon-clock.webp" width="72" alt=""> | **Cuenta atrás en 3D.** Un reloj que marca la hora de vuestra fiesta, nieve y fuegos a las doce. Y un botón para ensayar las campanadas. |
-| <img src="docs/assets/icon-bauble.webp" width="72" alt=""> | **Compra compartida.** Ocho listas de partida, catálogo del grupo con «Lo quiero» o «Paso», cantidades sumadas con desglose por persona y encargos: si alguien lo compra, nadie más lo duplica. |
-| <img src="docs/assets/icon-star.webp" width="72" alt=""> | **Un sitio para cada persona.** Lo que quiere, lo que lleva y lo que tiene pendiente. Cada cual edita lo suyo, y la base de datos lo hace cumplir. |
-| <img src="docs/assets/icon-fir.webp" width="72" alt=""> | **La noche entera.** Recetas y menú según lo comprado, ideas de looks, música, juegos con dados, fotos con gorro y astas, votaciones y horario. |
+<table>
+<tr>
+<td width="96"><img src="docs/assets/icon-clock.webp" width="72" alt=""></td>
+<td><b>Cuenta atrás en 3D.</b> Un reloj que marca la hora de vuestra fiesta, nieve y fuegos a las doce. Y un botón para ensayar las campanadas.</td>
+</tr>
+<tr>
+<td width="96"><img src="docs/assets/icon-bauble.webp" width="72" alt=""></td>
+<td><b>Compra compartida.</b> Ocho listas de partida, catálogo del grupo con «Lo quiero» o «Paso», cantidades sumadas con desglose por persona y encargos: si alguien lo compra, nadie más lo duplica.</td>
+</tr>
+<tr>
+<td width="96"><img src="docs/assets/icon-star.webp" width="72" alt=""></td>
+<td><b>Un sitio para cada persona.</b> Lo que quiere, lo que lleva y lo que tiene pendiente. Cada cual edita lo suyo, y la base de datos lo hace cumplir.</td>
+</tr>
+<tr>
+<td width="96"><img src="docs/assets/icon-fir.webp" width="72" alt=""></td>
+<td><b>La noche entera.</b> Recetas y menú según lo comprado, ideas de looks, música, juegos con dados, fotos con gorro y astas, votaciones y horario.</td>
+</tr>
+</table>
 
 Además:
 

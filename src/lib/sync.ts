@@ -156,7 +156,31 @@ async function pull(event: string): Promise<boolean> {
   return true
 }
 
+/** Un turno por navegador, para no enviar dos veces lo mismo. Una pestaña congelada en segundo plano no lo suelta nunca:
+    pasado un rato se le quita, porque repetir un envío no duplica nada y quedarse sin ver los cambios sí hace daño. */
+const PATIENCE = 15_000,
+  STUCK = 120_000
+async function turn<T>(job: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) return job()
+  const c = new AbortController(),
+    t = setTimeout(() => c.abort(), PATIENCE)
+  let mine = false
+  try {
+    return await navigator.locks.request('nochevieja-sync', { signal: c.signal }, () => {
+      mine = true
+      clearTimeout(t)
+      return job()
+    })
+  } catch (e) {
+    if (mine || !c.signal.aborted) throw e
+    return navigator.locks.request('nochevieja-sync', { steal: true }, () => job())
+  } finally {
+    clearTimeout(t)
+  }
+}
+
 let running: Promise<void> | null = null,
+  since = 0,
   again = false,
   retry: ReturnType<typeof setTimeout> | undefined,
   wait = 2000,
@@ -170,11 +194,13 @@ export async function quiesce() {
 }
 export function sync(): Promise<void> {
   if (leaving) return Promise.resolve()
-  if (running) {
+  // Una pasada que no termina (el móvil cortó algo a medias) no puede bloquear las siguientes
+  if (running && Date.now() - since < STUCK) {
     again = true
     return running
   }
-  running = (async () => {
+  since = Date.now()
+  const run: Promise<void> = (async () => {
     clearTimeout(retry)
     const event = await getMeta<string>('event')
     const session = supabase ? (await supabase.auth.getSession()).data.session : null
@@ -190,7 +216,7 @@ export function sync(): Promise<void> {
     const job = async () => (await push()) && (await pull(event))
     let ok = false
     try {
-      ok = navigator.locks ? await navigator.locks.request('nochevieja-sync', job) : await job()
+      ok = await turn(job)
     } catch {
       ok = false
     }
@@ -204,13 +230,14 @@ export function sync(): Promise<void> {
       wait = Math.min(wait * 2, 60000)
     }
   })().finally(() => {
+    if (running !== run) return
     running = null
     if (again) {
       again = false
       void sync()
     }
   })
-  return running
+  return (running = run)
 }
 
 let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null,

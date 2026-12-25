@@ -38,7 +38,7 @@ test('veinte plazas, invitación de un solo uso y sesión que sobrevive a cerrar
   await page.getByRole('button', { name: 'Editar a Andrés' }).click()
   await page.getByRole('button', { name: 'Revocar acceso o sustituir' }).click()
   await page.getByRole('button', { name: 'Sí, revocar su acceso' }).click()
-  await expect(page.getByTestId('participante').filter({ hasText: '@andres' })).toContainText('Sin invitar')
+  await expect(page.getByTestId('participante').filter({ hasText: '@andres' })).toContainText('Acceso revocado')
   await again.goto('/')
   await expect(again.getByText('Ya no tienes acceso a este plan')).toBeVisible({ timeout: 20_000 })
   expect(errors).toEqual([])

@@ -2,6 +2,18 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.0.1] — 2026-12-25
+
+### Corregido
+
+- La pantalla de fotos se guardaba como una imagen más y, tras publicar una versión, se quedaba en «Encendiendo las luces…» · *The photo screen stayed frozen after an update.*
+- Otra pestaña congelada podía dejar un móvil sin recibir cambios ni ver a quien se apuntaba · *A frozen tab could stop a phone from syncing.*
+- Cerrar sesión borraba las notificaciones de ese móvil y no volvían al entrar de nuevo · *Notifications now come back after signing in again.*
+
+### Añadido
+
+- Aviso en Inicio para activar las notificaciones y, en Participantes, quien acaba de entrar aparece primero.
+
 ## [1.0.0] — 2026-12-25
 
 Primera versión pública · *First public release*.

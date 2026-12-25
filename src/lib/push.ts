@@ -8,6 +8,8 @@ const standalone = () =>
 /** En iPhone y iPad las notificaciones solo existen con la app añadida a la pantalla de inicio. */
 export const needsInstall = () =>
   typeof window !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone()
+/** Quien los desactiva en Ajustes no debe volver a recibirlos al entrar de nuevo. */
+export const SILENCED = 'nochevieja-sin-avisos'
 export type PushResult = 'ok' | 'denegado' | 'no-disponible' | 'instalar'
 export async function enablePush(): Promise<PushResult> {
   if (needsInstall()) return 'instalar'
@@ -42,7 +44,9 @@ export async function enablePush(): Promise<PushResult> {
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(publicKey) })
       ;({ error } = await save(sub))
     }
-    return error ? 'no-disponible' : 'ok'
+    if (error) return 'no-disponible'
+    localStorage.removeItem(SILENCED)
+    return 'ok'
   } catch {
     return 'no-disponible'
   }
@@ -51,6 +55,12 @@ export async function enablePush(): Promise<PushResult> {
 export async function currentEndpoint(): Promise<string | null> {
   if (!pushSupported() || Notification.permission !== 'granted') return null
   return (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.endpoint ?? null
+}
+/** Cerrar sesión borra la suscripción de este móvil. Al volver a entrar se recupera sola, pero solo con el permiso
+    que ya estaba dado: esto nunca abre la pregunta del navegador. */
+export async function restorePush() {
+  if (!pushSupported() || Notification.permission !== 'granted' || localStorage.getItem(SILENCED)) return
+  await enablePush()
 }
 export async function disablePush() {
   const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription()

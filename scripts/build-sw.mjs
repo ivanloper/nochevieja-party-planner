@@ -37,7 +37,8 @@ for (const f of files.sort()) {
   let u = '/' + path.relative(OUT, f).replaceAll('\\', '/')
   if (/^\/(ocr\/|_headers|_redirects|sw\.js|robots\.txt)|\.map$/.test(u) || u.startsWith('/_not-found')) continue
   if (u.endsWith('/index.html')) u = u.slice(0, -10)
-  if (/^\/(icons|fotos|disfraz)\//.test(u)) {
+  // Solo las imágenes: /fotos/ es además una pantalla, y guardada como imagen no se renovaría nunca
+  if (/^\/(icons|fotos|disfraz)\/.+\.(webp|png|jpg)$/.test(u)) {
     extra.push(u)
     continue
   }

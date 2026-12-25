@@ -5,7 +5,7 @@ import { usePlan } from '@/components/app'
 import { Btn, Header, Note, Toggle } from '@/components/ui'
 import { CATEGORIES } from '@/lib/avisos'
 import { friendly } from '@/lib/plan'
-import { currentEndpoint, disablePush, enablePush, needsInstall, pushSupported } from '@/lib/push'
+import { SILENCED, currentEndpoint, disablePush, enablePush, needsInstall, pushSupported } from '@/lib/push'
 import { supabase } from '@/lib/supabase'
 import { fmtTime } from '@/lib/time'
 
@@ -123,6 +123,7 @@ export default function NotificationSettings() {
                   kind="soft"
                   full
                   onClick={async () => {
+                    localStorage.setItem(SILENCED, '1')
                     await disablePush()
                     setOn(false)
                   }}

@@ -199,6 +199,8 @@ export async function signOutHere() {
     )
   await supabase?.auth.signOut({ scope: 'local' })
   await db.delete()
+  const silenced = localStorage.getItem('nochevieja-sin-avisos')
   localStorage.clear()
+  if (silenced) localStorage.setItem('nochevieja-sin-avisos', silenced)
   location.href = '/bienvenida/'
 }

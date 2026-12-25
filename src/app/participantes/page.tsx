@@ -25,7 +25,10 @@ export default function People() {
   // Cuenta quien ha entrado de verdad; las plazas reservadas sin usar se ven en Organizar
   const joined = members.filter(m => m.claimed_at || m.role === 'owner'),
     reserved = members.length - joined.length
-  const people = joined.map(m => ({ m, s: summary(m.id, facts) })),
+  // Primero quien acaba de entrar: es a quien se viene a buscar
+  const people = [...joined]
+      .sort((a, b) => (b.claimed_at ?? '').localeCompare(a.claimed_at ?? ''))
+      .map(m => ({ m, s: summary(m.id, facts) })),
     pass = FILTERS.find(f => f[0] === filter)![2]
   const groups = consolidate(facts),
     shown = people.filter(p => pass(p.s))
@@ -93,7 +96,7 @@ export default function People() {
               className="tarjeta pulsar flex h-full flex-col items-center p-3.5 text-center"
             >
               <Avatar a={m.avatar} size={58} />
-              <b className="mt-2 w-full truncate">
+              <b className="mt-2 line-clamp-2 w-full leading-tight break-words">
                 {m.display_name}
                 {m.id === me.id && ' (tú)'}
               </b>

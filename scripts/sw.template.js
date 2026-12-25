@@ -4,6 +4,9 @@ const VERSION = '__VERSION__',
   EXTRA = __EXTRA__
 const SHELL = 'app-' + VERSION,
   MEDIA = 'medios'
+const IMAGE = /^\/(icons|fotos|disfraz)\/.+\.(webp|png|jpg)$/,
+  KEPT = /^\/(ocr|_next\/static)\//
+const keeps = p => IMAGE.test(p) || KEPT.test(p)
 const put = async (cache, url) => {
   const r = await fetch(url, { cache: url.includes('/_next/static/') ? 'default' : 'reload' })
   if (!r.ok) throw new Error(url)
@@ -34,6 +37,9 @@ self.addEventListener('activate', e =>
   e.waitUntil(
     (async () => {
       for (const k of await caches.keys()) if (k.startsWith('app-') && k !== SHELL) await caches.delete(k)
+      // Versiones anteriores guardaban aquí la pantalla de fotos y la dejaban congelada: se limpia
+      const m = await caches.open(MEDIA)
+      for (const r of await m.keys()) if (!keeps(new URL(r.url).pathname)) await m.delete(r)
       await self.clients.claim()
     })(),
   ),
@@ -52,7 +58,7 @@ self.addEventListener('fetch', e => {
       if (hit) return hit
       try {
         const r = await fetch(e.request)
-        if (r.ok && r.status === 200 && /^\/(icons|fotos|disfraz|ocr|_next\/static)\//.test(u.pathname)) {
+        if (r.ok && r.status === 200 && keeps(u.pathname)) {
           const copy = r.clone()
           e.waitUntil(caches.open(MEDIA).then(c => c.put(u.pathname, copy)))
         }

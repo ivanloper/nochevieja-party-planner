@@ -1,5 +1,5 @@
 'use client'
-import { BellLink } from '@/components/bell'
+import { BellLink, PushCard } from '@/components/bell'
 import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight, Clock, MapPin, Plus, Search, SlidersHorizontal, Users } from 'lucide-react'
@@ -98,6 +98,7 @@ export default function Home() {
           ))}
         </nav>
       </div>
+      <PushCard />
       <div className="mt-3">
         <Countdown />
       </div>

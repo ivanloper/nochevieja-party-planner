@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://ivanloper.github.io/nochevieja-party-planner/"><strong>▶ Try the demo</strong></a> · made-up data, nothing to install; whatever you touch stays in your browser (the app is in Spanish)
+  <a href="https://ivanloper.github.io/nochevieja-party-planner/"><img src="docs/assets/demo-button.svg" alt="Open the live demo" width="360"></a><br>
+  <a href="https://ivanloper.github.io/nochevieja-party-planner/">ivanloper.github.io/nochevieja-party-planner</a><br>
+  <sub>made-up data, nothing to install; whatever you touch stays in your browser (the app is in Spanish)</sub>
 </p>
 
 <p align="center">

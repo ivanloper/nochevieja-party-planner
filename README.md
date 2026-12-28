@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://ivanloper.github.io/nochevieja-party-planner/"><strong>▶ Probar la demo</strong></a> · con datos inventados, sin instalar nada; lo que toques se queda en tu navegador
+  <a href="https://ivanloper.github.io/nochevieja-party-planner/"><img src="docs/assets/boton-demo.svg" alt="Abrir la demo en vivo" width="360"></a><br>
+  <a href="https://ivanloper.github.io/nochevieja-party-planner/">ivanloper.github.io/nochevieja-party-planner</a><br>
+  <sub>con datos inventados, sin instalar nada; lo que toques se queda en tu navegador</sub>
 </p>
 
 <p align="center">

@@ -2,7 +2,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import { flattenPages } from './flatten-pages.mjs'
 const OUT = process.env.OUT_DIR ?? 'out'
+flattenPages(OUT)
 const files = []
 const walk = d => {
   for (const f of fs.readdirSync(d, { withFileTypes: true })) {
@@ -11,24 +13,6 @@ const walk = d => {
     else files.push(p)
   }
 }
-walk(OUT)
-// En Windows, Next guarda «__next.listas/__PAGE__.txt» pero el navegador pide «__next.listas.__PAGE__.txt»
-for (const f of files) {
-  const parts = path.relative(OUT, f).split(path.sep),
-    i = parts.findIndex(p => p.startsWith('__next.'))
-  if (i >= 0 && i < parts.length - 1) {
-    const to = path.join(OUT, ...parts.slice(0, i), parts.slice(i).join('.'))
-    fs.renameSync(f, to)
-  }
-}
-for (const f of files) {
-  const d = path.dirname(f)
-  if (/__next\.[^\\/]*/.test(d)) {
-    const top = d.slice(0, d.search(/__next\./)) + d.match(/__next\.[^\\/]*/)[0]
-    fs.rmSync(top, { recursive: true, force: true })
-  }
-}
-files.length = 0
 walk(OUT)
 const h = createHash('sha256'),
   core = [],

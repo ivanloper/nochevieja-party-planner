@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ivanloper.github.io/nochevieja-party-planner/"><strong>▶ Try the demo</strong></a> · made-up data, nothing to install; whatever you touch stays in your browser (the app is in Spanish)
+</p>
+
+<p align="center">
   <a href="https://github.com/ivanloper/nochevieja-party-planner/actions/workflows/ci.yml"><img src="https://github.com/ivanloper/nochevieja-party-planner/actions/workflows/ci.yml/badge.svg" alt="Automated checks status"></a>
 </p>
 

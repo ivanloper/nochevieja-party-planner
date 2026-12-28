@@ -2,6 +2,12 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.2.0] — 2026-12-28
+
+### Añadido
+
+- Demo pública en GitHub Pages con una fiesta inventada: se compila sin servidor con `node scripts/build-demo.mjs` · *A public demo with made-up data, built without a server.*
+
 ## [1.1.0] — 2026-12-25
 
 ### Añadido

@@ -38,6 +38,8 @@ import { Avatar, Garland, Icon3D } from './ui'
 import { MidnightAlarm } from './alarm'
 import { Updates } from './updates'
 import { Notices } from './notices'
+import { DemoBar } from './demo-bar'
+import { DEMO, seedDemo } from '@/lib/demo'
 import { NEW_YEAR } from '@/party.config'
 
 type Toast = { id: number; text: string; undo?: () => void; bad?: boolean }
@@ -107,7 +109,9 @@ function SharedProvider({ children }: { children: ReactNode }) {
     purchaseMembers = useStored('purchase_members'),
     coverage = useStored('entry_coverage')
   const unsaved = useLiveQuery(
-    async () => new Map((await db.outbox.toArray()).map(o => [o.row, o.failed ? 'error' : 'pendiente'] as const)),
+    // En la demo no hay a quién enviar nada: no se marca nada como pendiente
+    async () =>
+      new Map((DEMO ? [] : await db.outbox.toArray()).map(o => [o.row, o.failed ? 'error' : 'pendiente'] as const)),
   )
   const items = useMemo(() => {
     const f = facts(stored, { responses, purchases, coverage })
@@ -189,7 +193,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loading = eventId === undefined || (!!eventId && data === undefined)
   const ok = !!data?.event && !!data.me
   useEffect(() => {
-    if (!loading && !ok && !open && !eventId) router.replace('/bienvenida/')
+    if (loading || ok || open || eventId) return
+    if (DEMO) void seedDemo()
+    else router.replace('/bienvenida/')
   }, [loading, ok, open, eventId, router])
   const value = useMemo<Ctx>(() => {
     const everyone = data?.all ?? [],
@@ -219,6 +225,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [data, eventId, ok, session, toast, installer, calm])
   return (
     <C.Provider value={value}>
+      {DEMO && <DemoBar />}
       {open ? (
         children
       ) : data?.revoked ? (

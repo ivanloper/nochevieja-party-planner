@@ -3,6 +3,7 @@ node_modules
 .next
 out
 out-test
+out-demo
 *.tsbuildinfo
 next-env.d.ts
 

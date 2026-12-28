@@ -14,6 +14,8 @@ export function Updates() {
   const [held, setHeld] = useState(false),
     now = useRef(() => {})
   useEffect(() => {
+    // La demo vive en una subcarpeta y no necesita funcionar sin conexión
+    if (process.env.NEXT_PUBLIC_DEMO === '1') return
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
     const had = !!navigator.serviceWorker.controller,
       typed = new Set<Element>()

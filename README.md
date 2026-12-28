@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ivanloper.github.io/nochevieja-party-planner/"><strong>▶ Probar la demo</strong></a> · con datos inventados, sin instalar nada; lo que toques se queda en tu navegador
+</p>
+
+<p align="center">
   <a href="https://github.com/ivanloper/nochevieja-party-planner/actions/workflows/ci.yml"><img src="https://github.com/ivanloper/nochevieja-party-planner/actions/workflows/ci.yml/badge.svg" alt="Estado de las comprobaciones automáticas"></a>
 </p>
 
